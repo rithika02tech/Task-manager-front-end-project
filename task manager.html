@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="taskApp">
+<head>
+  <meta charset="UTF-8">
+  <title>Task Manager App</title>
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      background: linear-gradient(to right, #283048, #859398);
+      font-family: 'Segoe UI', sans-serif;
+      padding: 30px;
+      color: #fff;
+    }
+    .card {
+      border-radius: 15px;
+      box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+    }
+    h1 {
+      text-align: center;
+      font-weight: bold;
+      margin-bottom: 30px;
+    }
+    .completed {
+      text-decoration: line-through;
+      color: #aaa !important;
+    }
+    .btn-custom {
+      background: #ff6a00;
+      color: #fff;
+      font-weight: bold;
+    }
+    .btn-custom:hover {
+      background: #ff4500;
+    }
+    .filter-btn.active {
+      background: #ff6a00 !important;
+      color: white !important;
+    }
+    .badge-high { background-color: #dc3545; }
+    .badge-medium { background-color: #ffc107; color: black; }
+    .badge-low { background-color: #198754; }
+    .task-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .task-details {
+      flex-grow: 1;
+      margin-left: 10px;
+    }
+  </style>
+</head>
+<body ng-controller="taskCtrl">
+
+  <h1>Task Manager App</h1>
+
+  <div class="container">
+    <!-- Add Task -->
+    <div class="card p-4 mb-4 bg-light text-dark">
+      <h3>Add Task</h3>
+      <form ng-submit="addTask()">
+        <div class="row g-2">
+          <div class="col-md-4">
+            <input type="text" class="form-control" placeholder="Enter task" ng-model="newTask.name" required>
+          </div>
+          <div class="col-md-3">
+            <input type="date" class="form-control" ng-model="newTask.dueDate">
+          </div>
+          <div class="col-md-3">
+            <select class="form-select" ng-model="newTask.priority">
+              <option value="High">High Priority</option>
+              <option value="Medium">Medium Priority</option>
+              <option value="Low">Low Priority</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-custom w-100">Add</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Search & Filters -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <input type="text" class="form-control w-50" placeholder="Search task..." ng-model="searchText">
+      <div>
+        <button class="btn btn-sm btn-light filter-btn" ng-class="{active: filter=='all'}" ng-click="filter='all'">All</button>
+        <button class="btn btn-sm btn-light filter-btn" ng-class="{active: filter=='active'}" ng-click="filter='active'">Active</button>
+        <button class="btn btn-sm btn-light filter-btn" ng-class="{active: filter=='completed'}" ng-click="filter='completed'">Completed</button>
+      </div>
+    </div>
+
+    <!-- Task List -->
+    <div class="card p-4 bg-dark text-white">
+      <h3>Your Tasks</h3>
+
+      <ul class="list-group">
+        <li ng-repeat="task in filteredTasks() | filter:searchText" 
+            class="list-group-item d-flex align-items-center justify-content-between"
+            ng-class="{'list-group-item-success': task.completed}">
+          
+          <div class="task-row">
+            <input type="checkbox" ng-model="task.completed">
+            
+            <div class="task-details">
+              <div ng-hide="task.editing">
+                <span ng-class="{'completed': task.completed}">{{task.name}}</span>
+                <span class="badge ms-2" ng-class="{'badge-high': task.priority=='High', 'badge-medium': task.priority=='Medium', 'badge-low': task.priority=='Low'}">
+                  {{task.priority}}
+                </span>
+                <small class="ms-3 text-muted">Due: {{task.dueDate || 'N/A'}}</small>
+              </div>
+
+              <!-- Edit Mode -->
+              <div ng-show="task.editing">
+                <input type="text" class="form-control d-inline w-50" ng-model="task.name">
+                <button class="btn btn-success btn-sm ms-2" ng-click="saveTask(task)">Save</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <button class="btn btn-warning btn-sm me-2" ng-click="editTask(task)">Edit</button>
+            <button class="btn btn-danger btn-sm" ng-click="deleteTask($index)">Delete</button>
+          </div>
+        </li>
+      </ul>
+
+      <button class="btn btn-secondary mt-3" ng-click="clearCompleted()">Clear Completed</button>
+    </div>
+  </div>
+
+  <script>
+    var app = angular.module("taskApp", []);
+    app.controller("taskCtrl", function($scope) {
+      $scope.tasks = [
+        {name: "Complete AngularJS Project", completed: false, dueDate: "2025-09-20", priority: "High"},
+        {name: "Revise DSA Assignment", completed: true, dueDate: "2025-09-22", priority: "Medium"},
+        {name: "Prepare Poster for Statistics", completed: false, dueDate: "2025-09-25", priority: "Low"}
+      ];
+
+      $scope.newTask = {name: "", dueDate: "", priority: "Medium"};
+      $scope.filter = "all";
+
+      $scope.addTask = function() {
+        if ($scope.newTask.name.trim() !== "") {
+          $scope.tasks.push({name: $scope.newTask.name, completed: false, dueDate: $scope.newTask.dueDate, priority: $scope.newTask.priority});
+          $scope.newTask = {name: "", dueDate: "", priority: "Medium"};
+        }
+      };
+
+      $scope.deleteTask = function(index) {
+        $scope.tasks.splice(index, 1);
+      };
+
+      $scope.clearCompleted = function() {
+        $scope.tasks = $scope.tasks.filter(t => !t.completed);
+      };
+
+      $scope.editTask = function(task) {
+        task.editing = true;
+      };
+
+      $scope.saveTask = function(task) {
+        task.editing = false;
+      };
+
+      $scope.filteredTasks = function() {
+        if ($scope.filter === "active") {
+          return $scope.tasks.filter(t => !t.completed);
+        } else if ($scope.filter === "completed") {
+          return $scope.tasks.filter(t => t.completed);
+        }
+        return $scope.tasks;
+      };
+    });
+  </script>
+
+</body>
+</html>
